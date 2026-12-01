@@ -41,9 +41,10 @@ Este projeto investiga **padrões de sinistralidade, perfil operacional e condi�
    ```
 3. Execute todas as células de `rn_road_clustering.ipynb` em ordem. Caso os arquivos em `data/raw/` não estejam presentes, o notebook realiza o download automático a partir dos links oficiais da PRF.
 
-> As seções 8–9, 10 e 11 são autocontidas: elas leem diretamente os CSVs em `data/processed/` (`trechos_rn_2km.csv`,
+> As seções 8–9, 10, 11 e 12 são autocontidas: elas leem diretamente os CSVs em `data/processed/` (`trechos_rn_2km.csv`,
 > `trechos_rn_2km_preprocessado.csv` e `trechos_rn_2km_clusters.csv`), então é possível executá-las sem repetir o
-> download e a agregação das seções 3 a 7.
+> download e a agregação das seções 3 a 7. Na seção 12, o `DBCV` do teste de robustez só é calculado se a seção 10 tiver sido
+> executada na mesma sessão, e a reconstrução do trecho `BR-0` (12.4) usa os ZIPs de `data/raw/`, quando presentes.
 
 ## Pré-processamento e Representação dos Dados
 
@@ -113,6 +114,23 @@ Somente após o ajuste dos modelos (etapa explicitamente identificada no noteboo
 - **Refinamento pelos 4 núcleos densos do `HDBSCAN`:** `Núcleo 0` (`34/34`) cai integralmente em `C2` (reta seca sem óbitos), `Núcleo 1` (`108` trechos) concentra o polo urbano (`70/98` de `C1`), e `Núcleos 2` (`27/27`, diurno) e `3` (`15/15`, **subperfil noturno hiper-letal**, com `58,1%` à noite e `30,1%` fatais) caem integralmente em `C0`. No nível global do `K-Means`, porém, `pct_noite` e `pct_fim_semana` pouco diferenciam os grupos (`|z| <= 0,23`).
 - **Corredores vs. regime operacional:** os agrupamentos não correspondem a "um grupo por BR", mas refletem o padrão construtivo/urbano de cada corredor — **`BR-101`** tem `61,3%` em `C1`, **`BR-405`** lidera em letalidade com `71,7%` em `C0`, **`BR-427`** (Seridó) concentra `75,7%` em `C2`, e **`BR-304`** (bem como municípios extensos como Mossoró e Macaíba) divide-se entre perímetro urbano/duplicado (`C1`) e pista simples rural (`C0`/`C2`). A seção inclui ainda os trechos reais mais próximos de cada centroide como exemplos representativos.
 
+## Ruído e Casos Atípicos (Seção 12)
+
+A seção 12 examina os **326 trechos (63,9%)** que o HDBSCAN deixou fora de qualquer núcleo denso e mede a atipicidade de cada trecho por três critérios independentes em `X_scaled` (distância ao centroide K-Means, distância ao 10º vizinho e LOF):
+
+- **O ruído é, em grande parte, a cauda de baixo volume de todos os perfis.** Ele está em `73,2%` dos trechos de `C0` e `71,5%` de `C2`, contra `28,6%` em `C1`. A fração de ruído cai de `90,1%` nos trechos com 3 ocorrências para `2,1%` nos com 50 ou mais.
+- **O ruído concentra a letalidade:** `23,3%` das ocorrências, mas `47,1%` das ocorrências fatais (`317` de `673`).
+- **Os atípicos são trechos de poucos registros.** Os `25` trechos sinalizados em ≥ 2 dos 3 critérios têm no máximo `8` ocorrências (`88%` com `5` ou menos), e todos são ruído. Os 10 trechos de maior volume ficam no Núcleo 1, nenhum entre os atípicos.
+- **Sensibilidade ao pequeno denominador:** ao exigir `n ≥ 6` ocorrências por trecho, o melhor `k` do K-Means passa de `3` para `2` (junta `C0` e `C2`, isolando o polo urbano) e os núcleos do HDBSCAN caem de `4` para `2`. O `Silhouette` não passa de `0,26` em nenhum cenário.
+- **Taxa agregada vs. média de taxas:** `C0` tem `25,5%` de ocorrências fatais (contra `3,4%` em `C1` e `2,8%` em `C2`) e concentra `53,2%` das ocorrências fatais com `12,8%` das ocorrências; o contraste de `C2` é menor do que a média de percentuais sugere.
+- **`BR-0` é um artefato de cadastro:** `21` boletins sem rodovia informada, de `7` municípios separados por até `280` km, fundidos num único "trecho".
+
+## Conclusões e Limitações (Seção 13)
+
+**Resposta à pergunta central: em parte.** Os trechos formam um **gradiente contínuo em torno de três arquétipos** (pista simples de alta letalidade, corredores urbanos/duplicados de alto volume e pista simples não fatal), diferenciados por **volume, tipo de pista e letalidade**. Horário, fim de semana e clima quase não distinguem os grupos globais. Os perfis acompanham o **regime viário** de cada corredor (urbano/duplicado vs. pista simples rural), sem coincidir com nenhuma BR isolada. O contraste mais robusto é urbano/duplicado × pista simples rural; a separação letal × não fatal dentro da pista simples é sensível ao volume mínimo por trecho.
+
+Principais limitações documentadas no notebook: estrutura contínua com métricas internas baixas (`Silhouette = 0,1708`; `k = 3` vs. `k = 2` difere em `0,002`); trechos com poucas ocorrências (`198` trechos com ≤ 5); ausência de normalização por exposição (fluxo de tráfego); sazonalidade medida apenas por `pct_noite` e `pct_fim_semana`; segmentos fixos de 2 km (deixam de fora `317` das `11.294` ocorrências); e ausência de verdade-terreno para validar os perfis.
+
 ## Próximas Etapas
 
 - [x] Pré-processamento numérico (tratamento de assimetria e padronização) — seção 8
@@ -120,6 +138,6 @@ Somente após o ajuste dos modelos (etapa explicitamente identificada no noteboo
 - [x] Comparação de algoritmos de clustering de famílias diferentes (K-Means, Hierárquico, GMM, DBSCAN/HDBSCAN) — seção 10
 - [x] Métricas internas (Silhouette, Davies-Bouldin, DBCV), sensibilidade a hiperparâmetros/sementes e teste em PCA-7 — seção 10
 - [x] Interpretação dos agrupamentos, mapas espaciais, validação externa e exemplos representativos — seção 11
-- [ ] Análise dos pontos de ruído e casos atípicos — seção 12
-- [ ] Conclusões respondendo à pergunta central e limitações da análise — seção 13
+- [x] Análise dos pontos de ruído e casos atípicos — seção 12
+- [x] Conclusões respondendo à pergunta central e limitações da análise — seção 13
 - [ ] Slides da apresentação em PDF no repositório
