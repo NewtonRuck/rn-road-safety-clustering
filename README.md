@@ -27,9 +27,22 @@ Este projeto investiga **padrões de sinistralidade, perfil operacional e condi�
 │       ├── trechos_rn_2km.csv                # Base agregada por trechos de 2 km (510 x 20)
 │       ├── trechos_rn_2km_preprocessado.csv  # Features padronizadas + PCA (7 comp.) + UMAP 2D (510 x 29)
 │       └── trechos_rn_2km_clusters.csv       # Base pré-processada + rótulos dos modelos de clustering (510 x 35)
+├── slides/
+│   ├── apresentacao.pdf      # Slides da apresentação (18 slides, 16:9)
+│   ├── apresentacao.md       # Fonte dos slides em Markdown (Marp)
+│   └── img/                  # Figuras usadas nos slides (exportadas do notebook)
 ├── rn_road_clustering.ipynb  # Notebook principal (coleta, preparação, EDA, pré-processamento, redução de dimensionalidade, clustering e interpretação)
 ├── Projeto_Final_-_Aprendizado_No-Supervisionado_-_2026.2.pdf
 └── README.md
+```
+
+### Slides
+
+A apresentação está em `slides/apresentacao.pdf`. O arquivo é gerado a partir de `slides/apresentacao.md`
+com [Marp](https://marp.app/):
+
+```bash
+npx @marp-team/marp-cli@4.2.3 slides/apresentacao.md --pdf --allow-local-files -o slides/apresentacao.pdf
 ```
 
 ## Como Executar
@@ -140,4 +153,4 @@ Principais limitações documentadas no notebook: estrutura contínua com métri
 - [x] Interpretação dos agrupamentos, mapas espaciais, validação externa e exemplos representativos — seção 11
 - [x] Análise dos pontos de ruído e casos atípicos — seção 12
 - [x] Conclusões respondendo à pergunta central e limitações da análise — seção 13
-- [ ] Slides da apresentação em PDF no repositório
+- [x] Slides da apresentação em PDF no repositório — `slides/apresentacao.pdf`
